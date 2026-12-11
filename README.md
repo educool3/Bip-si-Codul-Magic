@@ -7,12 +7,16 @@ Merge direct în browser, fără instalare, pe calculator sau tabletă. Nu folos
 
 ## Ce conține
 
+Trei dificultăți — **Ușor, Mediu și Greu** — cu **70 de niveluri și misiuni fiecare** (210 în total). Dificultatea se alege de pe hartă și poate fi schimbată oricând. Fiecare aventură are propriile stele, insigne, programe și proiecte salvate. Progresul existent se păstrează la Ușor.
+
+La Mediu și Greu cresc lungimea traseelor, numărul de diamante și complexitatea desenelor. Exercițiile de condiții verifică același program pe unul, două sau trei trasee, iar limitele de blocuri devin mai stricte. Cele cinci misiuni din Atelier construiesc același joc final în fiecare dificultate.
+
 | Lume | Ce învață copiii | Activități |
 |---|---|---|
-| 👣 1. Primii pași | secvențe, orientare stânga/dreapta | 6 niveluri |
-| 🔁 2. Buclele magice | bucla «repetă», bucle în bucle | 6 niveluri |
-| 🎨 3. Bip pictorul | desen cu numere, unghiuri (90°, 120°, 144°) | 8 niveluri |
-| 🧠 4. Robotul isteț | «dacă / altfel», «repetă până când», algoritmi generali | 5 niveluri |
+| 👣 1. Primii pași | secvențe, orientare stânga/dreapta | 20 de niveluri / dificultate |
+| 🔁 2. Buclele magice | bucla «repetă», bucle în bucle | 20 de niveluri / dificultate |
+| 🎨 3. Bip pictorul | desen cu numere, unghiuri și bucle | 15 niveluri / dificultate |
+| 🧠 4. Robotul isteț | «dacă / altfel», «repetă până când», algoritmi generali | 10 niveluri / dificultate |
 | 🎮 5. Atelierul de jocuri | evenimente, coordonate x/y, variabile → construiesc jocul „Prinde stelele” | 5 misiuni + „Creează liber” |
 
 Ajutoare pentru copii: indicii pe rând și soluție la final (💡), mesaje care explică greșelile, evidențierea blocului care rulează, stele pentru programe scurte, insigne și o **diplomă** care se poate tipări.
@@ -51,6 +55,7 @@ js/art.js         lumea de desen
 js/studio.js      scena Atelierului (personaje, evenimente, variabile)
 js/levels.js      lumile 1–4 și nivelurile
 js/missions.js    misiunile din Atelier (jocul „Prinde stelele”)
+js/difficulties.js cele trei aventuri și generarea nivelurilor suplimentare
 js/app.js         ecranele, harta, progresul, zona profesorului, diploma
 assets/           pictograma
 ```

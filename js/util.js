@@ -103,6 +103,20 @@
       d.profiles = d.profiles || {};
       d.order = Array.isArray(d.order) ? d.order.filter(id => d.profiles[id]) : Object.keys(d.profiles);
       d.settings = Object.assign({ muted: false, speed: 1 }, d.settings || {});
+      // Păstrează accesul la lumile deja deschise în ediția cu 30 de niveluri.
+      Object.values(d.profiles).forEach(p => {
+        if (p.campaignVersion === 1) return;
+        const oldCounts = [6, 6, 8, 5];
+        p.legacyOpenWorlds = oldCounts.map((count, wi) => {
+          let done = 0;
+          for (let li = 1; li <= count; li++) {
+            const level = p.levels && p.levels['w' + (wi + 1) + '-' + li];
+            if (level && level.done) done++;
+          }
+          return done >= Math.ceil(count * 0.6) ? 'w' + (wi + 2) : null;
+        }).filter(Boolean);
+        p.campaignVersion = 1;
+      });
       if (d.current && !d.profiles[d.current]) d.current = null;
       this.data = d;
     },

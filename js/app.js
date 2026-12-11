@@ -16,9 +16,31 @@
      ========================================================= */
   const P = {
     cur() { return Store.data.profiles[Store.data.current] || null; },
+    difficulty(prof) {
+      const p = prof || this.cur();
+      return BIP.DIFFICULTIES.find(d => p && d.id === p.difficulty) || BIP.DIFFICULTIES[0];
+    },
+    worlds(prof) { return BIP.CAMPAIGNS[this.difficulty(prof).id]; },
+    state(prof) {
+      const p = prof || this.cur(); if (!p) return null;
+      // Datele vechi rămân aventura Ușor, inclusiv programele și proiectele.
+      if (this.difficulty(p).id === 'easy') return p;
+      if (!p.difficulties) p.difficulties = {};
+      const id = this.difficulty(p).id;
+      const state = p.difficulties[id] || (p.difficulties[id] = { levels: {}, seen: {}, codes: {}, game: null, free: null });
+      state.name = p.name;
+      return state;
+    },
+    setDifficulty(id) {
+      const p = this.cur();
+      if (!p || !BIP.CAMPAIGNS[id]) return;
+      p.difficulty = id;
+      Store.save();
+      App.go('#/harta');
+    },
     create(name, avatar) {
       const id = uid('p');
-      Store.data.profiles[id] = { id: id, name: name, avatar: avatar, created: Date.now(), levels: {}, seen: {}, codes: {}, game: null, free: null, unlockAll: false };
+      Store.data.profiles[id] = { id: id, name: name, avatar: avatar, created: Date.now(), campaignVersion: 1, levels: {}, seen: {}, codes: {}, game: null, free: null, unlockAll: false };
       Store.data.order.push(id);
       Store.data.current = id;
       Store.save();
@@ -31,12 +53,12 @@
       if (Store.data.current === id) Store.data.current = null;
       Store.save();
     },
-    reset(p) { p.levels = {}; p.seen = {}; p.codes = {}; p.game = null; p.free = null; Store.save(); },
-    lv(id, prof) { const p = prof || this.cur(); return p && p.levels ? p.levels[id] : null; },
+    reset(p) { p.levels = {}; p.seen = {}; p.codes = {}; p.game = null; p.free = null; p.difficulties = {}; p.legacyOpenWorlds = []; Store.save(); },
+    lv(id, prof) { const p = this.state(prof); return p && p.levels ? p.levels[id] : null; },
     isDone(id, prof) { const s = this.lv(id, prof); return !!(s && s.done); },
     stars(id, prof) { const s = this.lv(id, prof); return s ? s.stars || 0 : 0; },
     setDone(id, stars) {
-      const p = this.cur(); if (!p) return false;
+      const p = this.state(); if (!p) return false;
       const s = p.levels[id] || (p.levels[id] = {});
       const first = !s.done;
       s.done = true;
@@ -47,24 +69,25 @@
     },
     doneCount(w, prof) { return w.levels.filter(l => this.isDone(l.id, prof)).length; },
     worldDone(w, prof) { return this.doneCount(w, prof) === w.levels.length; },
-    need(wi) { const prev = WORLDS[wi - 1]; return prev ? Math.ceil(prev.levels.length * 0.6) : 0; },
+    need(wi, prof) { const prev = this.worlds(prof)[wi - 1]; return prev ? Math.ceil(prev.levels.length * 0.6) : 0; },
     worldUnlocked(wi, prof) {
       const p = prof || this.cur(); if (!p) return false;
       if (p.unlockAll || wi === 0) return true;
-      return this.doneCount(WORLDS[wi - 1], p) >= this.need(wi);
+      if (this.difficulty(p).id === 'easy' && (p.legacyOpenWorlds || []).includes('w' + (wi + 1))) return true;
+      return this.doneCount(this.worlds(p)[wi - 1], p) >= this.need(wi, p);
     },
     levelUnlocked(wi, li, prof) {
       const p = prof || this.cur(); if (!p) return false;
       if (p.unlockAll) return true;
       if (!this.worldUnlocked(wi, p)) return false;
-      return li === 0 || this.isDone(WORLDS[wi].levels[li - 1].id, p);
+      return li === 0 || this.isDone(this.worlds(p)[wi].levels[li - 1].id, p);
     },
     totalStars(prof) {
-      const p = prof || this.cur(); if (!p) return 0;
-      return Object.keys(p.levels || {}).reduce((n, k) => n + (p.levels[k].stars || 0), 0);
+      if (!(prof || this.cur())) return 0;
+      return this.worlds(prof).reduce((n, w) => n + w.levels.reduce((sum, l) => sum + this.stars(l.id, prof), 0), 0);
     },
-    totalDone(prof) { return WORLDS.reduce((n, w) => n + this.doneCount(w, prof), 0); },
-    badges(prof) { return WORLDS.filter(w => this.worldDone(w, prof)).map(w => w.badge); },
+    totalDone(prof) { return this.worlds(prof).reduce((n, w) => n + this.doneCount(w, prof), 0); },
+    badges(prof) { return this.worlds(prof).filter(w => this.worldDone(w, prof)).map(w => w.badge); },
     freeUnlocked(prof) { const p = prof || this.cur(); return !!p && (p.unlockAll || this.isDone('w5-1', p)); },
     find(id) {
       for (let wi = 0; wi < WORLDS.length; wi++) {
@@ -199,6 +222,7 @@
       Modal.closeAll();
       Speech.stop();
       const prof = P.cur();
+      WORLDS.splice(0, WORLDS.length, ...P.worlds(prof));
       if (!prof && parts[0]) { location.replace('#/'); return; }
       let scr = null;
       const f = parts[1] ? P.find(parts[1]) : null;
@@ -236,7 +260,7 @@
         const p = d.profiles[id];
         const card = h('button', { class: 'pcard', type: 'button' },
           h('div', { class: 'av' }, p.avatar), h('div', { class: 'nm' }, p.name),
-          h('div', { class: 'st' }, '⭐ ' + P.totalStars(p) + ' · ✅ ' + P.totalDone(p) + ' niveluri'));
+          h('div', { class: 'st' }, P.difficulty(p).icon + ' ' + P.difficulty(p).title + ' · ' + P.totalDone(p) + '/70 · ⭐ ' + P.totalStars(p)));
         card.addEventListener('click', () => { Sound.play('click'); P.select(id); App.go('#/harta'); });
         grid.appendChild(card);
       });
@@ -321,7 +345,7 @@
 
   const GUIDE = '<h3>Cum se folosește</h3><ul>' +
     '<li>Fiecare copil își face un profil (prenume + animăluț). Progresul se salvează automat <b>în acest browser, pe acest calculator</b>. Dacă se șterg datele browserului, se șterge și progresul — folosiți fila <b>Date</b> pentru o copie de siguranță.</li>' +
-    '<li>Sunt <b>5 lumi</b> (25 de niveluri + 5 misiuni). O lume nouă se deschide când copilul termină cel puțin 60% din lumea de dinainte.</li>' +
+    '<li>Sunt <b>3 dificultăți: Ușor, Mediu și Greu</b>, fiecare cu <b>70 de niveluri</b> în 5 lumi (65 de exerciții + 5 misiuni). Dificultatea se alege de pe hartă; progresul și proiectele se păstrează separat. O lume nouă se deschide când copilul termină cel puțin 60% din lumea de dinainte.</li>' +
     '<li>Sesiune recomandată: 45–60 de minute. O lume ≈ 1–2 sesiuni.</li>' +
     '<li>Butonul <b>💡 Indiciu</b> dă indicii pe rând și, la final, o soluție. Încurajați copiii să încerce întâi singuri!</li>' +
     '<li>Pe tabletă: blocurile se trag cu degetul; o atingere pe un bloc din stânga îl adaugă direct la program.</li></ul>' +
@@ -359,9 +383,9 @@
       tb.appendChild(h('tr', null, h('th', null, 'Copil'), h('th', null, '⭐'), h('th', null, 'Lumi (terminate / total)'), h('th', null, 'Acțiuni')));
       d.order.forEach(id => {
         const p = d.profiles[id];
-        const worlds = WORLDS.map(w => w.icon + ' ' + P.doneCount(w, p) + '/' + w.levels.length).join('  ');
+        const worlds = P.worlds(p).map(w => w.icon + ' ' + P.doneCount(w, p) + '/' + w.levels.length).join('  ');
         tb.appendChild(h('tr', null,
-          h('td', null, p.avatar + ' ', h('b', null, p.name)),
+          h('td', null, p.avatar + ' ', h('b', null, p.name), h('div', { class: 'muted' }, P.difficulty(p).title + ' · ' + P.totalDone(p) + '/70')),
           h('td', null, String(P.totalStars(p))),
           h('td', null, worlds),
           h('td', null,
@@ -420,6 +444,17 @@
       else bub.set('Bine ai revenit, <b>' + name + '</b>! 😄 Continuăm aventura? Nivelul următor clipește în verde.');
       const fact = h('div', { class: 'fact', html: '💡 <b>Știai că…</b> ' + BIP.FACTS[Math.floor(Math.random() * BIP.FACTS.length)] });
       const inner = h('div', { class: 'map-inner' }, h('div', { class: 'map-welcome' }, bub.el, fact));
+      const difficulty = P.difficulty();
+      const choices = h('div', { class: 'difficulty-choices', role: 'group', 'aria-label': 'Alege dificultatea' });
+      BIP.DIFFICULTIES.forEach(d => choices.appendChild(btn([
+        h('span', { class: 'difficulty-name' }, d.icon + ' ' + d.title),
+        h('span', { class: 'difficulty-description' }, d.description),
+        h('span', { class: 'difficulty-count' }, '70 de niveluri')
+      ], () => P.setDifficulty(d.id), 'difficulty-choice', { 'aria-pressed': String(d.id === difficulty.id) })));
+      inner.insertBefore(h('section', { class: 'difficulty-panel', 'aria-label': 'Dificultate' },
+        h('div', { class: 'difficulty-heading' }, h('b', null, 'Alege aventura ta'),
+          h('span', { role: 'status' }, difficulty.icon + ' ' + difficulty.title + ' · ' + done + '/70 terminate')),
+        choices, h('p', { class: 'muted' }, 'Progresul și programele se păstrează separat pentru fiecare dificultate.')), inner.firstChild);
       const curId = P.currentId();
       this.bub = bub;
       WORLDS.forEach((w, wi) => inner.appendChild(this.worldCard(w, wi, curId)));
@@ -519,7 +554,7 @@
 
   class LevelScreen {
     constructor(f) {
-      this.f = f; this.w = f.world; this.L = f.level; this.prof = P.cur();
+      this.f = f; this.w = f.world; this.L = f.level; this.prof = P.state();
       this.fails = 0; this.running = false; this.busy = false; this.hintsShown = 0; this.alive = true;
       const L = this.L, w = this.w;
       this.ctx = { condKinds: L.conds || MAZE_CTX.condKinds };
@@ -528,7 +563,7 @@
       this.hintBtn = ibtn('💡', 'Indiciu', () => this.showHints(), 'btn-sun');
       const bar = h('div', { class: 'topbar' },
         ibtn('🗺️', 'Harta', () => App.go('#/harta')),
-        h('div', { class: 't-wrap' }, h('div', { class: 't-sub' }, w.icon + ' Lumea ' + w.num + ' · ' + w.title), h('div', { class: 't-title' }, 'Nivelul ' + (f.li + 1) + ': ' + L.title)),
+        h('div', { class: 't-wrap' }, h('div', { class: 't-sub' }, P.difficulty().title + ' · ' + w.icon + ' Lumea ' + w.num + ' · ' + w.title), h('div', { class: 't-title' }, 'Nivelul ' + (f.li + 1) + ': ' + L.title)),
         dots, h('div', { class: 'spacer' }),
         ibtn('📘', 'Ce învăț?', () => conceptModal(w)), this.hintBtn, soundBtn());
       // paleta
@@ -855,7 +890,7 @@
   class StudioScreen {
     constructor(o) {
       this.free = !!o.free;
-      this.prof = P.cur();
+      this.prof = P.state();
       this.alive = true;
       this.ev = freshEv();
       this.rtDone = {};
@@ -901,7 +936,7 @@
     }
     buildUI() {
       const m = this.mission;
-      const title = h('div', { class: 't-wrap' }, h('div', { class: 't-sub' }, '🎮 Lumea 5 · Atelierul de jocuri'),
+      const title = h('div', { class: 't-wrap' }, h('div', { class: 't-sub' }, P.difficulty().title + ' · 🎮 Lumea 5 · Atelierul de jocuri'),
         h('div', { class: 't-title' }, this.free ? '🎨 Creează liber' : 'Misiunea ' + this.mNum + ': ' + m.title));
       let dots = null;
       if (!this.free) {
@@ -1432,7 +1467,7 @@
                 ? 'pentru că a învățat să programeze cu blocuri — secvențe, bucle, desen, condiții, evenimente și variabile — și a construit propriul joc, „Prinde stelele”!'
                 : 'pentru curajul și efortul de a învăța să programeze cu blocuri. Aventura continuă!'),
               h('div', { class: 'dip-badges' }, badges || '⭐'),
-              h('p', { class: 'dip-text' }, '⭐ ' + P.totalStars() + ' stele câștigate · ✅ ' + P.totalDone() + ' niveluri și misiuni'),
+              h('p', { class: 'dip-text' }, P.difficulty().title + ' · ⭐ ' + P.totalStars() + ' stele câștigate · ✅ ' + P.totalDone() + '/70 niveluri și misiuni'),
               h('div', { class: 'dip-sign' }, h('div', null, 'Data: ' + date), h('div', null, 'Profesor'), h('div', null, 'Bip 🤖')))),
           h('div', { class: 'dip-actions no-print' }, btn('🖨️ Tipărește diploma', () => window.print(), 'btn-primary btn-big'))));
     }
