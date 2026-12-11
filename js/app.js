@@ -1484,6 +1484,15 @@
 
   BIP.App = App;
   BIP.Progress = P;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => App.init());
-  else App.init();
+  BIP.startAccount = function (username, reset) {
+    Store.KEY = 'educool3-bip-v1.' + username;
+    const markerKey = 'educool3-bip-reset.' + username;
+    try {
+      if (reset && localStorage.getItem(markerKey) !== reset) {
+        localStorage.removeItem(Store.KEY);
+        localStorage.setItem(markerKey, reset);
+      }
+    } catch (e) { /* Stocarea poate fi blocată. */ }
+    App.init();
+  };
 })();

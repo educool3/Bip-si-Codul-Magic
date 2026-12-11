@@ -13,7 +13,19 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="app"></div>
+  <main id="loginWall" class="login-wall">
+    <form id="loginForm" class="login-card">
+      <div class="login-icon">🤖</div><h1>Bip și Codul Magic</h1><p>Intră în aventura programării!</p>
+      <label for="loginUser">Utilizator</label><input id="loginUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+      <label for="loginPassword">Parolă</label><div class="password-field"><input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required><button id="togglePassword" type="button" aria-label="Arată parola" aria-pressed="false">Arată</button></div>
+      <p id="loginError" role="alert" class="login-error"></p><button id="loginSubmit" class="btn btn-primary" type="submit">Intră în joc →</button>
+      <p>Folosește contul primit de la profesor.</p>
+    </form>
+  </main>
+  <div id="gameRoot" hidden inert>
+    <div class="account-bar no-print"><span>Cont: <strong id="currentUser"></strong></span><button id="btnLogout" class="btn btn-sm" type="button">Ieși din cont</button></div>
+    <div id="app"></div>
+  </div>
   <div id="modal-root"></div>
   <div id="drag-layer"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
@@ -31,5 +43,7 @@
   <script src="js/missions.js"></script>
   <script src="js/difficulties.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/auth.js"></script>
 </body>
 </html>

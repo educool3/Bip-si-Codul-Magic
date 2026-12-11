@@ -3,7 +3,7 @@
 Joc educativ de programare cu blocuri (în stilul Scratch) pentru copii de **7–11 ani**, în limba română.
 Copiii îl ajută pe robotul Bip să treacă prin 5 lumi și, la final, **își construiesc propriul joc**: „Prinde stelele”.
 
-Merge direct în browser, fără instalare, pe calculator sau tabletă. Nu folosește conturi și nu trimite date nicăieri.
+Merge direct în browser, fără instalare, pe calculator sau tabletă. Accesul folosește cele 35 de conturi educool3, iar progresul jocului rămâne local în browser, separat pe cont.
 
 ## Ce conține
 
@@ -76,3 +76,7 @@ Nivelurile sunt în `js/levels.js`. Un nivel de labirint arată așa:
 ```
 
 Numărul ideal de blocuri (pentru 3 stele) se calculează automat din soluție.
+
+## Administrare educool3
+
+Panoul este la `./admin/`. Contul `admin` poate adăuga și șterge conturi, reseta progresul și genera parole de 8 caractere. Schimbările actualizează `accounts.json` prin API-ul GitHub. Cheia dedicată este criptată în `admin/key.json`, cu parola administratorului. Datele de acces în clar se păstrează separat de repository.

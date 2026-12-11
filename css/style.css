@@ -818,3 +818,18 @@ table.prog td .btn { margin: 2px; }
   .diploma { box-shadow: none; padding: 0; max-width: none; zoom: 1 !important; }
   .dip-border { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Acces educool3 */
+[hidden] { display: none !important; }
+#gameRoot { height: 100%; }
+#gameRoot #app { height: calc(100vh - 44px); height: calc(100dvh - 44px); }
+.account-bar { height: 44px; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 4px 12px; background: #fff; border-bottom: 1px solid var(--line); font-size: 13px; }
+.login-wall { position: fixed; inset: 0; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.login-card { width: min(100%, 440px); background: #fff; border: 2px solid var(--line); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+.login-card h1, .login-card p { margin: 0; text-align: center; }
+.login-icon { font-size: 48px; text-align: center; }
+.login-card input { width: 100%; min-width: 0; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font-size: 16px; }
+.password-field { display: flex; gap: 6px; }
+.password-field button { border-radius: 12px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; }
+.login-error { color: var(--stop); min-height: 24px; }
+@media print { .account-bar { display: none; } }

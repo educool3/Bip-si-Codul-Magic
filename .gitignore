@@ -1,1 +1,4 @@
 .claude/
+
+*credentials.private*
+*token.private*
